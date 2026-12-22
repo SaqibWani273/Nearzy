@@ -1,0 +1,12 @@
+# COPY . . runs after the production node_modules are copied in from the build
+# stage, so without this a local install — dev dependencies, wrong architecture —
+# silently overwrites them. It also keeps real credentials out of the layer.
+node_modules
+npm-debug.log
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+Dockerfile
+.dockerignore

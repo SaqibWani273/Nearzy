@@ -8,6 +8,15 @@ const pg = require('pg');
 // These are autoIncrement surrogate keys, so the precision risk is theoretical.
 pg.defaults.parseInt8 = true;
 
+// Managed Postgres (Neon, Supabase, Render) refuses a plaintext connection, so
+// a hosted deployment sets DB_SSL=true. Verification is off because the chain is
+// not one Node ships a root for — the transport is still encrypted. Leave unset
+// locally, where the database is on this machine and offers no TLS at all.
+const dialectOptions =
+  process.env.DB_SSL === 'true'
+    ? { ssl: { require: true, rejectUnauthorized: false } }
+    : {};
+
 const sequelize = new Sequelize(
   process.env.DB_NAME,
   process.env.DB_USER,
@@ -16,6 +25,7 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST,
     port: process.env.DB_PORT || 5432,
     dialect: 'postgres',
+    dialectOptions,
     logging: process.env.NODE_ENV === 'development' ? console.log : false,
   }
 );

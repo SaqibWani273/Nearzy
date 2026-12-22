@@ -1,0 +1,30 @@
+name: keep-warm
+
+# Render spins a free instance down after 15 minutes with no traffic, and the
+# in-process node-cron schedule (replenishment, markdown sweep and reset) has no
+# catch-up: every run that falls while the instance sleeps is simply skipped.
+# This keeps it awake — ~730 instance-hours in a 31-day month, inside Render's
+# 750-hour free allowance, but with no room for a second free service.
+#
+# It pings /swagger.html, a redirect that touches no database. Deliberately NOT
+# /health: that runs sequelize.authenticate() plus SELECT version() on every
+# call, which would hold Neon awake around the clock and burn roughly 180 of its
+# 100 free CU-hours a month. Neon is left to suspend and wake on its own, which
+# it does in about half a second.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the API
+        run: |
+          if [ -z "${{ vars.API_BASE_URL }}" ]; then
+            echo "::error::Set the API_BASE_URL repository variable to the Render origin."
+            exit 1
+          fi
+          curl -sfS -o /dev/null -w 'HTTP %{http_code} in %{time_total}s\n' \
+            --max-time 120 "${{ vars.API_BASE_URL }}/swagger.html"
